@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Australian Tax Invoice Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Australian Tax Invoice Generator</h1>
+            <p class="subtitle">Create professional tax invoices compliant with Australian GST requirements</p>
+        </header>
+
+        <form id="invoiceForm" method="POST" action="/generate_invoice" enctype="multipart/form-data">
+            <!-- Seller Information -->
+            <section class="form-section">
+                <h2>Seller Information</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company_name">Company Name *</label>
+                        <input type="text" id="company_name" name="company_name" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company_address">Company Address *</label>
+                        <textarea id="company_address" name="company_address" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="abn_number">ABN (Australian Business Number) *</label>
+                        <input type="text" id="abn_number" name="abn_number" placeholder="12 345 678 901" pattern="[0-9\s]{11,14}" required>
+                        <small>Format: 12 345 678 901</small>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company_logo">Company Logo (Optional)</label>
+                        <input type="file" id="company_logo" name="company_logo" accept="image/*">
+                        <small>Upload PNG, JPG, or GIF file (max 5MB)</small>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Customer Information -->
+            <section class="form-section">
+                <h2>Customer Information</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="customer_name">Customer Name *</label>
+                        <input type="text" id="customer_name" name="customer_name" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="customer_address">Customer Address *</label>
+                        <textarea id="customer_address" name="customer_address" rows="3" required></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Invoice Details -->
+            <section class="form-section">
+                <h2>Invoice Details</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="invoice_number">Invoice Number *</label>
+                        <input type="text" id="invoice_number" name="invoice_number" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="invoice_date">Invoice Date *</label>
+                        <input type="date" id="invoice_date" name="invoice_date" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="payment_method">Payment Method *</label>
+                        <select id="payment_method" name="payment_method" required>
+                            <option value="">Select payment method...</option>
+                            <option value="Credit Card">Credit Card</option>
+                            <option value="Debit Card">Debit Card</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Cash">Cash</option>
+                            <option value="PayPal">PayPal</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="card_details_group" style="display: none;">
+                        <label for="card_type">Card Type</label>
+                        <select id="card_type" name="card_type">
+                            <option value="Visa">Visa</option>
+                            <option value="Mastercard">Mastercard</option>
+                            <option value="American Express">American Express</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <label for="card_last4" style="margin-top: 10px;">Last 4 digits of card</label>
+                        <input type="text" id="card_last4" name="card_last4" placeholder="1234" maxlength="4" pattern="[0-9]{4}">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Order Details -->
+            <section class="form-section">
+                <h2>Order Details</h2>
+                <div class="products-container">
+                    <table id="productsTable">
+                        <thead>
+                            <tr>
+                                <th>Product Description</th>
+                                <th>IMEI / Serial Number</th>
+                                <th>Quantity</th>
+                                <th>Unit Price (A$)</th>
+                                <th>Subtotal (A$)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsBody">
+                            <tr class="product-row">
+                                <td>
+                                    <input type="text" name="product_description[]" placeholder="Enter product description" required>
+                                </td>
+                                <td>
+                                    <input type="text" name="imei_serial[]" placeholder="IMEI or Serial Number (optional)">
+                                </td>
+                                <td>
+                                    <input type="number" name="quantity[]" min="1" step="0.01" placeholder="1" required>
+                                </td>
+                                <td>
+                                    <input type="number" name="unit_price[]" min="0" step="0.01" placeholder="0.00" required>
+                                </td>
+                                <td>
+                                    <span class="line-total">A$0.00</span>
+                                </td>
+                                <td>
+                                    <button type="button" class="remove-row-btn" onclick="removeRow(this)">Remove</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button type="button" id="addRowBtn" onclick="addProductRow()">Add Another Product</button>
+                </div>
+                
+                <div class="calculation-preview">
+                    <div class="calc-row">
+                        <strong>Total (ex GST): <span id="totalExGST">A$0.00</span></strong>
+                    </div>
+                    <div class="calc-row">
+                        <strong>GST (10%): <span id="gstAmount">A$0.00</span></strong>
+                    </div>
+                    <div class="calc-row total-row">
+                        <strong>Total (inc GST): <span id="totalIncGST">A$0.00</span></strong>
+                    </div>
+                </div>
+            </section>
+
+            <div class="form-actions">
+                <button type="submit" class="generate-btn">Generate Tax Invoice</button>
+                <button type="reset" class="reset-btn">Clear Form</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/invoice.js') }}"></script>
+</body>
+</html>

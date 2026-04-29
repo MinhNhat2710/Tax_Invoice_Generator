@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Invoice - {{ invoice.invoice_number }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="invoice-container">
+        <!-- Invoice Header -->
+        <div class="invoice-header">
+            {% if invoice.logo_filename %}
+            <div class="logo-preview">
+                <img src="/uploads/{{ invoice.logo_filename }}" alt="Company Logo" class="company-logo">
+            </div>
+            {% endif %}
+            <h1 class="invoice-title">TAX INVOICE</h1>
+            <p class="subtitle">Australian GST Compliant Invoice</p>
+        </div>
+
+        <!-- Invoice Information Section -->
+        <div class="invoice-info">
+            <!-- Company Information -->
+            <div class="info-section company-info">
+                <h3>From (Seller)</h3>
+                <p><strong>{{ invoice.company_name }}</strong></p>
+                <p>{{ invoice.company_address | replace('\n', '<br>')|safe }}</p>
+                <p class="abn-highlight">ABN: {{ invoice.abn_number }}</p>
+            </div>
+
+            <!-- Customer Information -->
+            <div class="info-section customer-info">
+                <h3>To (Customer)</h3>
+                <p><strong>{{ invoice.customer_name }}</strong></p>
+                <p>{{ invoice.customer_address | replace('\n', '<br>')|safe }}</p>
+            </div>
+
+            <!-- Invoice Details -->
+            <div class="info-section invoice-details">
+                <h3>Invoice Details</h3>
+                <p><strong>Invoice Number:</strong> {{ invoice.invoice_number }}</p>
+                <p><strong>Invoice Date:</strong> {{ invoice.invoice_date }}</p>
+                <p><strong>GST Rate:</strong> {{ "%.0f"|format(invoice.gst_rate) }}%</p>
+            </div>
+        </div>
+
+        <!-- Products Table -->
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th class="text-right">Quantity</th>
+                    <th class="text-right">Unit Price (inc GST) (A$)</th>
+                    <th class="text-right">Amount (inc GST) (A$)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in invoice.products %}
+                <tr>
+                    <td>
+                        <div class="product-description">{{ product.description }}</div>
+                        {% if product.imei_serial %}
+                        <div class="imei-serial">IMEI/S.N.: {{ product.imei_serial }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">{{ "%.2f"|format(product.quantity) }}</td>
+                    <td class="text-right">{{ "%.2f"|format(product.unit_price * (1 + invoice.gst_rate / 100)) }}</td>
+                    <td class="text-right">{{ "%.2f"|format(product.line_total * (1 + invoice.gst_rate / 100)) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Invoice Totals -->
+        <div class="invoice-totals">
+            <div class="total-row final-total">
+                <span><strong>Total:</strong></span>
+                <span><strong>A${{ "%.2f"|format(invoice.total_amount) }}</strong></span>
+            </div>
+            <div class="gst-note">
+                <span><em>(Includes GST of A${{ "%.2f"|format(invoice.gst_amount) }})</em></span>
+            </div>
+            <div class="payment-method-row">
+                <span><strong>Payment Method:</strong></span>
+                <span><strong>
+                    {% if (invoice.payment_method == 'Credit Card' or invoice.payment_method == 'Debit Card') and invoice.card_type and invoice.card_last4 %}
+                        {{ invoice.payment_method }} ({{ invoice.card_type }} •••• {{ invoice.card_last4 }})
+                    {% else %}
+                        {{ invoice.payment_method }}
+                    {% endif %}
+                </strong></span>
+            </div>
+        </div>
+
+        <!-- GST Notice - Black & White -->
+        <div style="margin-top: 30px; padding: 15px; background-color: #f5f5f5; border-left: 4px solid #000; border-radius: 4px;">
+            <p style="margin: 0; color: #000; font-size: 14px;">
+                <strong>GST Notice:</strong> This is a tax invoice for GST purposes. 
+                The ABN of the supplier is {{ invoice.abn_number }}. 
+                GST included in the total amount is A${{ "%.2f"|format(invoice.gst_amount) }}.
+            </p>
+        </div>
+
+        <!-- Thank You Footer -->
+        <div style="margin-top: 30px; text-align: center;">
+            <p style="font-style: italic; color: #666; font-size: 16px; margin: 0;">
+                Thank you for your purchase.
+            </p>
+        </div>
+
+        <!-- Invoice Actions -->
+        <div class="invoice-actions">
+            <button onclick="printInvoice()" class="print-btn">🖨️ Print Invoice</button>
+            <a href="/download_pdf" class="pdf-btn">📄 Download PDF</a>
+            <a href="/" class="back-btn">← Create New Invoice</a>
+        </div>
+    </div>
+
+    <script>
+        function printInvoice() {
+            // Hide the action buttons before printing
+            const actions = document.querySelector('.invoice-actions');
+            actions.style.display = 'none';
+            
+            // Print the page
+            window.print();
+            
+            // Show the action buttons again after printing
+            setTimeout(() => {
+                actions.style.display = 'block';
+            }, 1000);
+        }
+
+        // Keyboard shortcut for printing (Ctrl+P)
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'p') {
+                e.preventDefault();
+                printInvoice();
+            }
+        });
+    </script>
+</body>
+</html>
